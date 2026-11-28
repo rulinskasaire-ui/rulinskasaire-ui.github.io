@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Cuidar Juntos</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#0f766e; --accent-soft:#ccfbf1; --danger:#dc2626; --warn:#b45309; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1115; --card:#181b21; --text:#e5e7eb; --muted:#9ca3af; --line:#2a2f37; --accent:#2dd4bf; --accent-soft:#134e4a; --warn:#f59e0b; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;font-size:15px}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+textarea{min-height:70px;resize:vertical}
+label.f{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.muted{color:var(--muted)} .small{font-size:12px}
+header.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:8px}
+header.top h1{font-size:18px;margin:0;white-space:nowrap}
+.who{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;background:var(--bg);font-size:13px}
+.av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex:none}
+main{max-width:720px;margin:0 auto;padding:12px 16px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav.tabs button{flex:1;background:none;border:0;padding:8px 0 10px;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .i{font-size:20px;line-height:1}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:15px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dan{color:var(--danger)}
+.btn.full{width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.sp{flex:1}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:7px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+label.chip{display:inline-flex;padding:0;border:0;background:none}
+label.chip input{display:none}
+label.chip span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px}
+label.chip input:checked+span{background:var(--c,var(--accent));border-color:var(--c,var(--accent));color:#fff}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+.monthbar h2{font-size:18px;margin:0}
+.monthbar .nb{border:1px solid var(--line);background:var(--card);border-radius:10px;width:38px;height:38px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{text-align:center;font-size:11px;color:var(--muted);font-weight:700;padding:2px 0}
+.cell{position:relative;min-height:62px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.cell.out{opacity:.4}
+.cell.today{outline:2px solid var(--accent);outline-offset:-1px}
+.cell.freewe{border:2px dashed #16a34a}
+.cell .n{font-size:13px;font-weight:700}
+.cell .sh{position:absolute;top:3px;right:4px;font-size:12px}
+.cell .dots{margin-top:auto;display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.cell .dots i{width:8px;height:8px;border-radius:50%;display:block}
+.cell .dots b{font-size:10px;color:var(--muted)}
+.cell .wn{position:absolute;bottom:2px;right:3px;font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin:10px 0}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.sw{width:12px;height:12px;border-radius:4px;display:inline-block}
+.banner{border-radius:var(--radius);padding:12px;margin-bottom:12px;background:var(--accent-soft);border:1px solid var(--accent)}
+.banner b{display:block;margin-bottom:4px}
+.banner.warn{background:#fef3c7;border-color:#f59e0b;color:#78350f}
+.ev{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);border-left:5px solid var(--c);background:var(--card);border-radius:10px;padding:9px 10px;margin-top:6px}
+.ev .t{font-weight:700;font-size:13px;min-width:44px}
+.ev .b{flex:1;min-width:0}
+.ev .b .ti{font-weight:600}
+.ev .b .me{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:11px;font-weight:700;color:#fff;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.dh{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.list li{margin:4px 0}
+.list{padding-left:18px;margin:6px 0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.overlay{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 4px;font-size:18px}
+.sheet .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.x{border:0;background:var(--bg);border-radius:50%;width:32px;height:32px;font-size:16px;flex:none}
+.chat{display:flex;flex-direction:column;gap:8px;padding-bottom:70px}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.msg.me{align-self:flex-end;color:#fff;border:0}
+.msg .au{font-size:11px;font-weight:700;opacity:.85}
+.msg .tm{font-size:10px;opacity:.7;text-align:right}
+.chatbar{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);padding:8px 16px;z-index:5}
+.chatbar .row{max-width:688px;margin:0 auto}
+.set{display:flex;gap:6px;align-items:center;margin-top:6px}
+.set input[type=color]{width:44px;height:40px;padding:2px}
+.set .em{width:56px;text-align:center}
+.set .del{border:0;background:none;color:var(--danger);font-size:18px;width:32px}
+.cm{border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+.cm .au{font-weight:700;font-size:12px}
+.hint{font-size:13px;background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>🤝 Cuidar Juntos</h1>
+  <button class="who" data-act="switchUser" id="who"></button>
+</header>
+<main id="main"></main>
+<nav class="tabs">
+  <button data-act="view" data-view="cal"><span class="i">📅</span>Calendário</button>
+  <button data-act="view" data-view="week"><span class="i">📋</span>Avaliar semana</button>
+  <button data-act="view" data-view="chat"><span class="i">💬</span>Chat</button>
+  <button data-act="view" data-view="set"><span class="i">⚙️</span>Ajustes</button>
+</nav>
+<div id="sheetRoot"></div>
+<input type="file" id="importFile" accept="application/json" style="display:none">
+
+<script>
+/* ============ Utilidades ============ */
+const KEY = 'cuidarjuntos_v1';
+const MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const DL = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const TYPES = {crianca:'Criança', idoso:'Idoso(a)', pet:'Pet', outro:'Outro'};
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse = s => { const [a,b,c] = s.split('-').map(Number); return new Date(a,b-1,c); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const uid = () => Math.random().toString(36).slice(2,8) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtShort = ds => { const d = parse(ds); return DS[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1); };
+const fmtLong = ds => { const d = parse(ds); return DL[d.getDay()]+', '+d.getDate()+' de '+MES[d.getMonth()].toLowerCase(); };
+const todayS = () => ymd(new Date());
+
+/* ============ Dados ============ */
+let memory = null;
+function load(){
+  try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch(e){}
+  return memory ? JSON.parse(memory) : null;
+}
+function save(){
+  memory = JSON.stringify(state);
+  try { localStorage.setItem(KEY, memory); } catch(e){}
+}
+function seed(){
+  const t = new Date();
+  const st = {
+    version:1, currentUser:'c1', scheduleOwner:'c2', minTrip:2,
+    caregivers:[{id:'c1',name:'Eu',color:'#2563eb'},{id:'c2',name:'Ela',color:'#db2777'}],
+    dependents:[
+      {id:'d1',name:'Filho 1',type:'crianca',emoji:'🧒'},
+      {id:'d2',name:'Filho 2',type:'crianca',emoji:'👧'},
+      {id:'d3',name:'Vó',type:'idoso',emoji:'👵'},
+      {id:'d4',name:'Pet',type:'pet',emoji:'🐶'}
+    ],
+    categories:[
+      {id:'k1',name:'Escola',emoji:'🎒'},{id:'k2',name:'Terapia',emoji:'🧩'},
+      {id:'k3',name:'Saúde',emoji:'🩺'},{id:'k4',name:'Atividade física',emoji:'⚽'},
+      {id:'k5',name:'Medicação',emoji:'💊'},{id:'k6',name:'Veterinário',emoji:'🐾'},
+      {id:'k7',name:'Outros',emoji:'📌'}
+    ],
+    shifts:{}, events:[], chat:[]
+  };
+  // Escala de exemplo: mês atual e o próximo
+  const pattern = ['trabalho','trabalho','trabalho','folga','folga','trabalho','trabalho','trabalho','trabalho','folga','folga','folga'];
+  let d = new Date(t.getFullYear(), t.getMonth(), 1);
+  const end = new Date(t.getFullYear(), t.getMonth()+2, 0);
+  let i = 0;
+  while (d <= end){ st.shifts[ymd(d)] = pattern[i % pattern.length]; i++; d = addDays(d,1); }
+  const first = ymd(new Date(t.getFullYear(), t.getMonth(), 1));
+  st.events = [
+    {id:uid(),title:'Levar na escola',date:first,time:'07:00',categoryId:'k1',dependentIds:['d1','d2'],responsibleId:null,recur:'weekly',days:[1,2,3,4,5],until:'',exceptions:[],overrides:{},notes:'',comments:[]},
+    {id:uid(),title:'Buscar na escola',date:first,time:'12:30',categoryId:'k1',dependentIds:['d1','d2'],responsibleId:null,recur:'weekly',days:[1,2,3,4,5],until:'',exceptions:[],overrides:{},notes:'',comments:[]},
+    {id:uid(),title:'CINI',date:first,time:'15:00',categoryId:'k2',dependentIds:['d1'],responsibleId:null,recur:'weekly',days:[2,4],until:'',exceptions:[],overrides:{},notes:'Levar a mochila de troca',comments:[]},
+    {id:uid(),title:'Natação',date:first,time:'18:00',categoryId:'k4',dependentIds:['d2'],responsibleId:null,recur:'weekly',days:[3],until:'',exceptions:[],overrides:{},notes:'',comments:[]},
+    {id:uid(),title:'Cardiologista',date:ymd(addDays(t,5)),time:'10:30',categoryId:'k3',dependentIds:['d3'],responsibleId:'c1',recur:'none',days:[],until:'',exceptions:[],overrides:{},notes:'Levar exames anteriores',comments:[]},
+    {id:uid(),title:'Vacina antirrábica',date:ymd(addDays(t,9)),time:'09:00',categoryId:'k6',dependentIds:['d4'],responsibleId:null,recur:'none',days:[],until:'',exceptions:[],overrides:{},notes:'',comments:[]}
+  ];
+  st.chat = [{id:uid(),authorId:'c2',text:'Oi! Já lancei minha escala do mês 😉',ts:Date.now()-3600e3}];
+  return st;
+}
+let state = load() || seed();
+save();
+
+const ui = {view:'cal', y:new Date().getFullYear(), m:new Date().getMonth(), mode:'events', filter:new Set(), onlyMine:false, weekDays:7};
+
+/* ============ Regras ============ */
+const cg = id => state.caregivers.find(c => c.id === id);
+const colorOf = id => (cg(id) || {color:'#9ca3af'}).color;
+const nameOf = id => (cg(id) || {name:'A definir'}).name;
+const dep = id => state.dependents.find(x => x.id === id);
+const cat = id => state.categories.find(x => x.id === id);
+const owner = () => cg(state.scheduleOwner);
+const other = () => state.caregivers.find(c => c.id !== state.scheduleOwner);
+
+function occursOn(ev, ds){
+  if (ev.recur !== 'weekly') return ev.date === ds;
+  if (ds < ev.date) return false;
+  if (ev.until && ds > ev.until) return false;
+  if ((ev.exceptions||[]).includes(ds)) return false;
+  return (ev.days||[]).includes(parse(ds).getDay());
+}
+function passFilter(e){ return ui.filter.size === 0 || e.dependentIds.some(id => ui.filter.has(id)); }
+function eventsOn(ds, useFilter = true){
+  return state.events.filter(e => occursOn(e, ds) && (!useFilter || passFilter(e)))
+    .sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+}
+function dayDefault(ds){
+  const s = state.shifts[ds];
+  if (s === 'trabalho'){ const o = other(); return o ? o.id : null; }
+  if (s === 'folga') return state.scheduleOwner;
+  return null;
+}
+function respOf(ev, ds){ return (ev.overrides && ev.overrides[ds]) || ev.responsibleId || dayDefault(ds); }
+function isConflict(ev, ds){ const r = respOf(ev, ds); return !!r && r === state.scheduleOwner && state.shifts[ds] === 'trabalho'; }
+
+function folgaRuns(fromD, toD){
+  const runs = []; let cur = null;
+  for (let d = fromD; d <= toD; d = addDays(d,1)){
+    const ds = ymd(d);
+    if (state.shifts[ds] === 'folga'){ if (!cur) cur = {start:ds, end:ds, n:0}; cur.end = ds; cur.n++; }
+    else if (cur){ runs.push(cur); cur = null; }
+  }
+  if (cur) runs.push(cur);
+  return runs;
+}
+function monthPlanning(){
+  const first = new Date(ui.y, ui.m, 1), last = new Date(ui.y, ui.m+1, 0);
+  const mf = ymd(first), ml = ymd(last);
+  const runs = folgaRuns(addDays(first,-14), addDays(last,14))
+    .filter(r => r.n >= (state.minTrip||1) && r.end >= mf && r.start <= ml);
+  const weekends = [];
+  for (let d = addDays(first,-1); d <= last; d = addDays(d,1)){
+    if (d.getDay() === 6){
+      const s = ymd(d), u = ymd(addDays(d,1));
+      if ((s >= mf || u >= mf) && s <= ml && state.shifts[s] === 'folga' && state.shifts[u] === 'folga') weekends.push(s);
+    }
+  }
+  return {runs, weekends};
+}
+function freeWeekendSet(){
+  const set = new Set();
+  monthPlanning().weekends.forEach(s => { set.add(s); set.add(ymd(addDays(parse(s),1))); });
+  return set;
+}
+
+/* ============ Componentes ============ */
+function avatar(id){ const c = cg(id); return `<span class="av" style="background:${colorOf(id)}">${esc((c?c.name:'?').slice(0,1).toUpperCase())}</span>`; }
+function depLabel(ids){ return ids.map(id => { const d = dep(id); return d ? esc(d.emoji+' '+d.name) : ''; }).filter(Boolean).join(', '); }
+function evRow(e, ds){
+  const r = respOf(e, ds), c = cat(e.categoryId);
+  return `<button class="ev" style="--c:${colorOf(r)}" data-act="occ" data-id="${e.id}" data-d="${ds}">
+    <span class="t">${esc(e.time || '—')}</span>
+    <span class="b"><div class="ti">${c ? esc(c.emoji)+' ' : ''}${esc(e.title)}${e.recur === 'weekly' ? ' <span class="muted small">↻</span>' : ''}</div>
+    <div class="me">${depLabel(e.dependentIds) || '&nbsp;'}</div></span>
+    ${isConflict(e, ds) ? '<span title="Conflito com a escala">⚠️</span>' : ''}
+    <span class="tag" style="background:${colorOf(r)}">${esc(nameOf(r))}</span>
+  </button>`;
+}
+function shiftText(ds){
+  const s = state.shifts[ds], o = owner();
+  if (!o) return '';
+  if (s === 'trabalho') return `✈️ ${esc(o.name)} trabalha`;
+  if (s === 'folga') return `🏠 ${esc(o.name)} de folga`;
+  return '<span class="muted">Escala não marcada</span>';
+}
+function reminderBanner(){
+  const tm = ymd(addDays(new Date(),1));
+  const mine = eventsOn(tm, false).filter(e => respOf(e, tm) === state.currentUser);
+  const conf = eventsOn(tm, false).filter(e => isConflict(e, tm));
+  let h = '';
+  if (mine.length){
+    h += `<div class="banner"><b>🔔 Lembrete: amanhã (${fmtShort(tm)}) você tem ${mine.length} compromisso${mine.length>1?'s':''}</b>
+      ${mine.map(e => `${esc(e.time||'')} · ${esc(e.title)} <span class="muted">${depLabel(e.dependentIds)}</span>`).join('<br>')}</div>`;
+  }
+  if (conf.length){
+    h += `<div class="banner warn"><b>⚠️ Atenção: conflito amanhã</b>${conf.map(e => esc(e.title)).join(', ')} está com ${esc(owner().name)}, mas ${esc(owner().name)} trabalha nesse dia.</div>`;
+  }
+  return h;
+}
+
+/* ============ Telas ============ */
+function viewCal(){
+  const first = new Date(ui.y, ui.m, 1);
+  const dim = new Date(ui.y, ui.m+1, 0).getDate();
+  const total = Math.ceil((first.getDay() + dim) / 7) * 7;
+  const start = addDays(first, -first.getDay());
+  const fw = freeWeekendSet(), td = todayS();
+  let cells = DS.map(d => `<div class="wd">${d}</div>`).join('');
+  for (let i = 0; i < total; i++){
+    const d = addDays(start, i), ds = ymd(d), inM = d.getMonth() === ui.m;
+    const s = state.shifts[ds], def = dayDefault(ds);
+    const evs = eventsOn(ds);
+    const dots = evs.slice(0,4).map(e => `<i style="background:${colorOf(respOf(e,ds))}"></i>`).join('') + (evs.length > 4 ? `<b>+${evs.length-4}</b>` : '');
+    const warn = evs.some(e => isConflict(e, ds));
+    cells += `<button class="cell ${inM?'':'out'} ${ds===td?'today':''} ${fw.has(ds)?'freewe':''}" data-act="day" data-d="${ds}" style="${def ? 'background:'+colorOf(def)+'22' : ''}">
+      <span class="n">${d.getDate()}</span><span class="sh">${s==='trabalho'?'✈️':s==='folga'?'🏠':''}</span>
+      <span class="dots">${dots}</span>${warn ? '<span class="wn">⚠️</span>' : ''}</button>`;
+  }
+  const o = owner(), ot = other();
+  const plan = monthPlanning();
+  const chips = `<div class="chips"><button class="chip ${ui.filter.size===0?'on':''}" data-act="filter" data-id="all">Todos</button>` +
+    state.dependents.map(d => `<button class="chip ${ui.filter.has(d.id)?'on':''}" data-act="filter" data-id="${d.id}">${esc(d.emoji+' '+d.name)}</button>`).join('') + `</div>`;
+  return `${reminderBanner()}
+    <div class="seg" style="margin-bottom:10px">
+      <button class="${ui.mode==='events'?'on':''}" data-act="mode" data-v="events">📅 Compromissos</button>
+      <button class="${ui.mode==='shifts'?'on':''}" data-act="mode" data-v="shifts">✈️ Marcar escala${o?' de '+esc(o.name):''}</button>
+    </div>
+    ${ui.mode==='shifts' ? `<div class="hint">Toque nos dias: <b>1x</b> = ✈️ trabalho · <b>2x</b> = 🏠 folga · <b>3x</b> = limpar.
+       <div class="row" style="margin-top:6px"><button class="btn" data-act="fillFolga">Dias vazios do mês = folga</button><button class="btn" data-act="clearMonth">Limpar mês</button></div></div>` : chips}
+    <div class="monthbar">
+      <button class="nb" data-act="prev">‹</button>
+      <h2>${MES[ui.m]} ${ui.y}</h2>
+      <button class="nb" data-act="next">›</button>
+    </div>
+    <div class="grid">${cells}</div>
+    <div class="legend">
+      ${state.caregivers.map(c => `<span><i class="sw" style="background:${c.color}"></i>${esc(c.name)}</span>`).join('')}
+      <span>✈️ trabalho</span><span>🏠 folga</span><span><i class="sw" style="border:2px dashed #16a34a"></i>FDS livre</span><span>⚠️ conflito</span>
+    </div>
+    <div class="row" style="margin-bottom:12px"><button class="btn" data-act="today">Hoje</button><span class="sp"></span><button class="btn pri" data-act="newEvent" data-d="${todayS()}">+ Novo compromisso</button></div>
+    <div class="card">
+      <h3>🗓️ Planejamento de ${MES[ui.m].toLowerCase()}</h3>
+      <div class="small muted">Fins de semana em que ${esc(o?o.name:'')} está de folga</div>
+      ${plan.weekends.length ? `<ul class="list">${plan.weekends.map(s => `<li>${fmtShort(s)} e ${fmtShort(ymd(addDays(parse(s),1)))}</li>`).join('')}</ul>` : '<p class="muted small">Nenhum fim de semana livre neste mês.</p>'}
+      <div class="small muted" style="margin-top:8px">Janelas para viagem de ${esc(ot?ot.name:'')} (${esc(o?o.name:'')} de folga, mínimo ${state.minTrip} dia${state.minTrip>1?'s':''})</div>
+      ${plan.runs.length ? `<ul class="list">${plan.runs.map(r => `<li><b>${fmtShort(r.start)}</b> a <b>${fmtShort(r.end)}</b> · ${r.n} dia${r.n>1?'s':''}</li>`).join('')}</ul>` : '<p class="muted small">Nenhuma janela encontrada. Marque a escala para ver.</p>'}
+    </div>`;
+}
+
+function viewWeek(){
+  const t = new Date();
+  const counts = {}; let undef = 0, conf = 0, days = '';
+  for (let i = 0; i < ui.weekDays; i++){
+    const ds = ymd(addDays(t,i));
+    let evs = eventsOn(ds, false);
+    if (ui.onlyMine) evs = evs.filter(e => respOf(e,ds) === state.currentUser);
+    evs.forEach(e => { const r = respOf(e,ds); if (r) counts[r] = (counts[r]||0)+1; else undef++; if (isConflict(e,ds)) conf++; });
+    const label = i===0 ? 'Hoje' : i===1 ? 'Amanhã' : DL[parse(ds).getDay()];
+    days += `<div class="card"><div class="dh"><span>${label} <span class="muted small">${pad(parse(ds).getDate())}/${pad(parse(ds).getMonth()+1)}</span></span><span class="small">${shiftText(ds)}</span></div>
+      ${evs.length ? evs.map(e => evRow(e, ds)).join('') : '<p class="muted small" style="margin:6px 0 0">Nada programado.</p>'}</div>`;
+  }
+  return `${reminderBanner()}
+    <div class="card"><h3>📋 Resumo dos próximos ${ui.weekDays} dias</h3>
+      <div class="row wrap">${state.caregivers.map(c => `<span class="row" style="gap:6px">${avatar(c.id)}<b>${counts[c.id]||0}</b> ${esc(c.name)}</span>`).join('<span class="muted">·</span>')}</div>
+      ${undef ? `<p class="small" style="margin:8px 0 0">❓ ${undef} compromisso(s) sem responsável definido.</p>` : ''}
+      ${conf ? `<p class="small" style="margin:6px 0 0;color:var(--warn)">⚠️ ${conf} conflito(s) com a escala.</p>` : ''}
+      <div class="seg" style="margin-top:10px">
+        <button class="${ui.weekDays===7?'on':''}" data-act="weekDays" data-v="7">7 dias</button>
+        <button class="${ui.weekDays===14?'on':''}" data-act="weekDays" data-v="14">14 dias</button>
+        <button class="${ui.onlyMine?'on':''}" data-act="onlyMine">Só os meus</button>
+      </div>
+      <button class="btn full" style="margin-top:8px" data-act="copySummary">📤 Copiar resumo para WhatsApp</button>
+    </div>${days}`;
+}
+
+function viewChat(){
+  const msgs = state.chat.map(m => {
+    const me = m.authorId === state.currentUser;
+    const t = new Date(m.ts);
+    return `<div class="msg ${me?'me':''}" style="${me ? 'background:'+colorOf(m.authorId) : 'border-left:4px solid '+colorOf(m.authorId)}">
+      ${me ? '' : `<div class="au" style="color:${colorOf(m.authorId)}">${esc(nameOf(m.authorId))}</div>`}
+      <div>${esc(m.text)}</div><div class="tm">${pad(t.getDate())}/${pad(t.getMonth()+1)} ${pad(t.getHours())}:${pad(t.getMinutes())}</div></div>`;
+  }).join('');
+  return `<div class="hint">💡 Nesta versão de teste o chat fica só neste aparelho. Use "Usando como" no topo para simular os dois lados. Na etapa 2 ele passa a sincronizar entre os celulares.</div>
+    <div class="chat" id="chatList">${msgs || '<p class="muted">Nenhuma mensagem ainda.</p>'}</div>
+    <div class="chatbar"><div class="row"><input id="chatIn" placeholder="Escreva uma mensagem…" autocomplete="off"><button class="btn pri" data-act="sendChat">Enviar</button></div></div>`;
+}
+
+function viewSettings(){
+  return `<div class="card"><h3>👥 Responsáveis</h3>
+      <div class="small muted">Nome e cor de quem cuida.</div>
+      ${state.caregivers.map(c => `<div class="set"><input type="color" value="${c.color}" data-ch="cgColor" data-id="${c.id}"><input value="${esc(c.name)}" data-ch="cgName" data-id="${c.id}">${state.caregivers.length>2?`<button class="del" data-act="delCg" data-id="${c.id}">✕</button>`:''}</div>`).join('')}
+      <button class="btn" style="margin-top:8px" data-act="addCg">+ Adicionar responsável</button>
+      <label class="f">Quem tem escala de trabalho</label>
+      <select data-ch="owner">${state.caregivers.map(c => `<option value="${c.id}" ${c.id===state.scheduleOwner?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <div class="small muted" style="margin-top:6px">Nos dias de trabalho dessa pessoa, os compromissos vão automaticamente para ${esc(other()?other().name:'o outro responsável')}. Nos dias de folga, para ela mesma.</div>
+    </div>
+    <div class="card"><h3>💛 Quem cuidamos</h3>
+      <div class="small muted">Crianças, idosos, pets… tudo no mesmo calendário.</div>
+      ${state.dependents.map(d => `<div class="set"><input class="em" value="${esc(d.emoji)}" data-ch="depEmoji" data-id="${d.id}"><input value="${esc(d.name)}" data-ch="depName" data-id="${d.id}">
+        <select style="width:auto" data-ch="depType" data-id="${d.id}">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${d.type===k?'selected':''}>${v}</option>`).join('')}</select>
+        <button class="del" data-act="delDep" data-id="${d.id}">✕</button></div>`).join('')}
+      <button class="btn" style="margin-top:8px" data-act="addDep">+ Adicionar</button>
+    </div>
+    <div class="card"><h3>🏷️ Categorias</h3>
+      ${state.categories.map(k => `<div class="set"><input class="em" value="${esc(k.emoji)}" data-ch="catEmoji" data-id="${k.id}"><input value="${esc(k.name)}" data-ch="catName" data-id="${k.id}"><button class="del" data-act="delCat" data-id="${k.id}">✕</button></div>`).join('')}
+      <button class="btn" style="margin-top:8px" data-act="addCat">+ Adicionar categoria</button>
+    </div>
+    <div class="card"><h3>✈️ Viagens</h3>
+      <label class="f">Duração mínima da janela de viagem (dias)</label>
+      <input type="number" min="1" max="15" value="${state.minTrip}" data-ch="minTrip">
+    </div>
+    <div class="card"><h3>💾 Dados</h3>
+      <div class="small muted">Versão de teste: os dados ficam salvos neste aparelho e navegador. Use o backup para levar para outro aparelho.</div>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="btn" data-act="export">Exportar backup</button>
+        <button class="btn" data-act="import">Importar backup</button>
+        <button class="btn" data-act="resetDemo">Restaurar exemplo</button>
+        <button class="btn dan" data-act="clearAll">Apagar tudo</button>
+      </div>
+    </div>
+    <p class="small muted" style="text-align:center">Cuidar Juntos · versão de teste 0.1</p>`;
+}
+
+/* ============ Folhas (janelas) ============ */
+function openSheet(html){
+  document.getElementById('sheetRoot').innerHTML = `<div class="overlay" data-act="closeSheet"><div class="sheet" data-act="noop">${html}</div></div>`;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){ document.getElementById('sheetRoot').innerHTML = ''; document.body.style.overflow = ''; }
+
+function openDay(ds){
+  const evs = eventsOn(ds, false), def = dayDefault(ds), o = owner();
+  const s = state.shifts[ds];
+  openSheet(`<div class="hd"><div><h2>${fmtLong(ds)}</h2><div class="small">${shiftText(ds)}${def ? ` · padrão do dia: <b style="color:${colorOf(def)}">${esc(nameOf(def))}</b>` : ''}</div></div><button class="x" data-act="closeSheet">✕</button></div>
+    <div class="small muted">Escala de ${esc(o?o.name:'')}</div>
+    <div class="seg" style="margin:4px 0 10px">
+      <button class="${s==='trabalho'?'on':''}" data-act="setShift" data-d="${ds}" data-v="trabalho">✈️ Trabalho</button>
+      <button class="${s==='folga'?'on':''}" data-act="setShift" data-d="${ds}" data-v="folga">🏠 Folga</button>
+      <button class="${!s?'on':''}" data-act="setShift" data-d="${ds}" data-v="">Sem marcação</button>
+    </div>
+    ${evs.length ? evs.map(e => evRow(e, ds)).join('') : '<p class="muted">Nenhum compromisso neste dia.</p>'}
+    <button class="btn pri full" style="margin-top:12px" data-act="newEvent" data-d="${ds}">+ Novo compromisso neste dia</button>`);
+}
+
+function openOcc(id, ds){
+  const e = state.events.find(x => x.id === id); if (!e) return closeSheet();
+  const r = respOf(e, ds), c = cat(e.categoryId);
+  const ov = e.overrides && e.overrides[ds];
+  const comments = (e.comments||[]).filter(x => e.recur !== 'weekly' || x.d === ds);
+  const recurTxt = e.recur === 'weekly' ? `↻ Toda semana: ${e.days.map(d => DS[d]).join(', ')}${e.until ? ' até '+fmtShort(e.until) : ''}` : 'Compromisso único';
+  openSheet(`<div class="hd"><div><h2>${c ? esc(c.emoji)+' ' : ''}${esc(e.title)}</h2>
+      <div class="small muted">${fmtLong(ds)}${e.time ? ' · '+esc(e.time) : ''}</div></div><button class="x" data-act="closeSheet">✕</button></div>
+    <div class="small">${depLabel(e.dependentIds) || '<span class="muted">Sem pessoa/pet vinculado</span>'}</div>
+    <div class="small muted" style="margin-top:4px">${c ? esc(c.name)+' · ' : ''}${recurTxt}</div>
+    ${e.notes ? `<div class="hint" style="margin-top:8px">📝 ${esc(e.notes)}</div>` : ''}
+    ${isConflict(e, ds) ? `<div class="banner warn" style="margin-top:8px"><b>⚠️ Conflito</b>${esc(owner().name)} está de trabalho neste dia.</div>` : ''}
+    <label class="f">Responsável ${e.recur==='weekly' ? 'neste dia' : ''}</label>
+    <div class="row wrap">
+      <button class="chip ${!ov && !e.responsibleId ? 'on' : ''}" data-act="setOv" data-id="${e.id}" data-d="${ds}" data-v="">Automático (escala)</button>
+      ${state.caregivers.map(cc => `<button class="chip ${r===cc.id && (ov || e.responsibleId) ? 'on' : ''}" style="${r===cc.id && (ov||e.responsibleId) ? 'background:'+cc.color+';border-color:'+cc.color : ''}" data-act="setOv" data-id="${e.id}" data-d="${ds}" data-v="${cc.id}">${esc(cc.name)}</button>`).join('')}
+    </div>
+    <div class="small" style="margin-top:6px">Agora: <b style="color:${colorOf(r)}">${esc(nameOf(r))}</b></div>
+    <label class="f">Comentários ${e.recur==='weekly' ? 'deste dia' : ''}</label>
+    ${comments.map(x => `<div class="cm"><span class="au" style="color:${colorOf(x.authorId)}">${esc(nameOf(x.authorId))}</span> ${esc(x.text)}</div>`).join('') || '<div class="small muted">Nenhum comentário.</div>'}
+    <div class="row" style="margin-top:6px"><input id="cmIn" placeholder="Ex.: hoje atrasou, saio 16h"><button class="btn" data-act="addCm" data-id="${e.id}" data-d="${ds}">Enviar</button></div>
+    <div class="row wrap" style="margin-top:16px">
+      <button class="btn" data-act="editEvent" data-id="${e.id}" data-d="${ds}">✏️ Editar</button>
+      <span class="sp"></span>
+      ${e.recur === 'weekly'
+        ? `<button class="btn dan" data-act="delOne" data-id="${e.id}" data-d="${ds}">Excluir só este dia</button><button class="btn dan" data-act="delAll" data-id="${e.id}">Excluir série</button>`
+        : `<button class="btn dan" data-act="delAll" data-id="${e.id}">Excluir</button>`}
+    </div>`);
+}
+
+function openForm(id, ds){
+  const e = id ? state.events.find(x => x.id === id) : null;
+  const date = e ? e.date : ds;
+  const days = e && e.recur === 'weekly' ? e.days : [parse(date).getDay()];
+  const titles = [...new Set(state.events.map(x => x.title))];
+  openSheet(`<div class="hd"><h2>${e ? 'Editar compromisso' : 'Novo compromisso'}</h2><button class="x" data-act="closeSheet">✕</button></div>
+    <form id="evForm" onsubmit="return false">
+      <label class="f">O quê</label>
+      <input name="title" list="titles" placeholder="Ex.: Levar na escola, CINI, Consulta…" value="${esc(e ? e.title : '')}" required>
+      <datalist id="titles">${titles.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <div class="row">
+        <div class="sp"><label class="f">${e && e.recur==='weekly' ? 'Começa em' : 'Data'}</label><input type="date" name="date" value="${date}"></div>
+        <div class="sp"><label class="f">Horário</label><input type="time" name="time" value="${esc(e ? e.time : '')}"></div>
+      </div>
+      <label class="f">Para quem</label>
+      <div class="row wrap">${state.dependents.map(d => `<label class="chip"><input type="checkbox" name="dep" value="${d.id}" ${e && e.dependentIds.includes(d.id) ? 'checked' : ''}><span>${esc(d.emoji+' '+d.name)}</span></label>`).join('')}</div>
+      <label class="f">Categoria</label>
+      <div class="row wrap">${state.categories.map(k => `<label class="chip"><input type="radio" name="cat" value="${k.id}" ${e && e.categoryId===k.id ? 'checked' : ''}><span>${esc(k.emoji+' '+k.name)}</span></label>`).join('')}</div>
+      <label class="f">Responsável</label>
+      <div class="row wrap">
+        <label class="chip"><input type="radio" name="resp" value="" ${!e || !e.responsibleId ? 'checked' : ''}><span>⚙️ Automático pela escala</span></label>
+        ${state.caregivers.map(c => `<label class="chip" style="--c:${c.color}"><input type="radio" name="resp" value="${c.id}" ${e && e.responsibleId===c.id ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('')}
+      </div>
+      <label class="f">Repetição</label>
+      <div class="row wrap">
+        <label class="chip"><input type="radio" name="recur" value="none" ${!e || e.recur!=='weekly' ? 'checked' : ''}><span>Uma vez</span></label>
+        <label class="chip"><input type="radio" name="recur" value="weekly" ${e && e.recur==='weekly' ? 'checked' : ''}><span>↻ Toda semana</span></label>
+      </div>
+      <div id="weeklyBox" style="display:${e && e.recur==='weekly' ? 'block' : 'none'}">
+        <label class="f">Dias da semana</label>
+        <div class="row wrap">${DS.map((n,i) => `<label class="chip"><input type="checkbox" name="wd" value="${i}" ${days.includes(i) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+        <label class="f">Até (opcional)</label>
+        <input type="date" name="until" value="${esc(e ? e.until : '')}">
+      </div>
+      <label class="f">Observações</label>
+      <textarea name="notes" placeholder="Ex.: levar exames, uniforme de educação física…">${esc(e ? e.notes : '')}</textarea>
+      <button class="btn pri full" style="margin-top:14px" data-act="saveEvent" data-id="${e ? e.id : ''}" data-d="${ds||''}">Salvar</button>
+    </form>`);
+}
+
+/* ============ Ações ============ */
+function copyText(txt){
+  const done = () => alert('Resumo copiado! Cole no WhatsApp.');
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(() => prompt('Copie o texto:', txt));
+  } else prompt('Copie o texto:', txt);
+}
+const acts = {
+  view: t => { ui.view = t.dataset.view; render(); window.scrollTo(0,0); },
+  switchUser: () => {
+    const i = state.caregivers.findIndex(c => c.id === state.currentUser);
+    state.currentUser = state.caregivers[(i+1) % state.caregivers.length].id; save(); render();
+  },
+  prev: () => { ui.m--; if (ui.m < 0){ ui.m = 11; ui.y--; } render(); },
+  next: () => { ui.m++; if (ui.m > 11){ ui.m = 0; ui.y++; } render(); },
+  today: () => { const t = new Date(); ui.y = t.getFullYear(); ui.m = t.getMonth(); render(); },
+  mode: t => { ui.mode = t.dataset.v; render(); },
+  filter: t => { const id = t.dataset.id; if (id === 'all') ui.filter.clear(); else ui.filter.has(id) ? ui.filter.delete(id) : ui.filter.add(id); render(); },
+  day: t => {
+    const ds = t.dataset.d;
+    if (ui.mode === 'shifts'){
+      const s = state.shifts[ds];
+      if (!s) state.shifts[ds] = 'trabalho'; else if (s === 'trabalho') state.shifts[ds] = 'folga'; else delete state.shifts[ds];
+      save(); render();
+    } else openDay(ds);
+  },
+  fillFolga: () => {
+    const dim = new Date(ui.y, ui.m+1, 0).getDate();
+    for (let d = 1; d <= dim; d++){ const ds = ymd(new Date(ui.y, ui.m, d)); if (!state.shifts[ds]) state.shifts[ds] = 'folga'; }
+    save(); render();
+  },
+  clearMonth: () => {
+    if (!confirm('Limpar a escala de '+MES[ui.m]+'?')) return;
+    const dim = new Date(ui.y, ui.m+1, 0).getDate();
+    for (let d = 1; d <= dim; d++) delete state.shifts[ymd(new Date(ui.y, ui.m, d))];
+    save(); render();
+  },
+  setShift: t => { const ds = t.dataset.d; if (t.dataset.v) state.shifts[ds] = t.dataset.v; else delete state.shifts[ds]; save(); render(); openDay(ds); },
+  closeSheet: () => closeSheet(),
+  newEvent: t => openForm(null, t.dataset.d || todayS()),
+  occ: t => openOcc(t.dataset.id, t.dataset.d),
+  editEvent: t => openForm(t.dataset.id, t.dataset.d),
+  saveEvent: t => {
+    const f = document.getElementById('evForm');
+    const fd = new FormData(f);
+    const title = (fd.get('title')||'').trim();
+    if (!title){ alert('Informe o que é o compromisso.'); return; }
+    const date = fd.get('date') || todayS();
+    const recur = fd.get('recur');
+    let days = fd.getAll('wd').map(Number);
+    if (recur === 'weekly' && !days.length) days = [parse(date).getDay()];
+    const data = {title, date, time:fd.get('time')||'', categoryId:fd.get('cat')||null, dependentIds:fd.getAll('dep'),
+      responsibleId:fd.get('resp')||null, recur, days:recur==='weekly'?days:[], until:recur==='weekly'?(fd.get('until')||''):'', notes:(fd.get('notes')||'').trim()};
+    const id = t.dataset.id;
+    if (id){ Object.assign(state.events.find(x => x.id === id), data); }
+    else state.events.push(Object.assign({id:uid(), exceptions:[], overrides:{}, comments:[]}, data));
+    save(); closeSheet(); render();
+  },
+  setOv: t => {
+    const e = state.events.find(x => x.id === t.dataset.id), ds = t.dataset.d, v = t.dataset.v;
+    e.overrides = e.overrides || {};
+    if (e.recur === 'weekly'){ if (v) e.overrides[ds] = v; else { delete e.overrides[ds]; } if (!v) e.responsibleId = null; }
+    else { e.responsibleId = v || null; delete e.overrides[ds]; }
+    save(); render(); openOcc(e.id, ds);
+  },
+  addCm: t => {
+    const inp = document.getElementById('cmIn'); const txt = inp.value.trim(); if (!txt) return;
+    const e = state.events.find(x => x.id === t.dataset.id);
+    (e.comments = e.comments || []).push({id:uid(), d:t.dataset.d, authorId:state.currentUser, text:txt, ts:Date.now()});
+    save(); openOcc(e.id, t.dataset.d);
+  },
+  delOne: t => {
+    const e = state.events.find(x => x.id === t.dataset.id);
+    (e.exceptions = e.exceptions || []).push(t.dataset.d); save(); closeSheet(); render();
+  },
+  delAll: t => {
+    if (!confirm('Excluir este compromisso'+(state.events.find(x=>x.id===t.dataset.id).recur==='weekly'?' e todas as repetições':'')+'?')) return;
+    state.events = state.events.filter(x => x.id !== t.dataset.id); save(); closeSheet(); render();
+  },
+  weekDays: t => { ui.weekDays = Number(t.dataset.v); render(); },
+  onlyMine: () => { ui.onlyMine = !ui.onlyMine; render(); },
+  copySummary: () => {
+    const t = new Date(); let txt = `📋 Agenda dos próximos ${ui.weekDays} dias\n`;
+    for (let i = 0; i < ui.weekDays; i++){
+      const ds = ymd(addDays(t,i)); const evs = eventsOn(ds, false);
+      if (!evs.length) continue;
+      txt += `\n*${fmtShort(ds)}*${state.shifts[ds]==='trabalho'?' ✈️':''}\n`;
+      evs.forEach(e => { txt += `• ${e.time||''} ${e.title} (${e.dependentIds.map(id => (dep(id)||{}).name).filter(Boolean).join(', ')}) → ${nameOf(respOf(e,ds))}\n`; });
+    }
+    copyText(txt);
+  },
+  sendChat: () => {
+    const inp = document.getElementById('chatIn'); const txt = inp.value.trim(); if (!txt) return;
+    state.chat.push({id:uid(), authorId:state.currentUser, text:txt, ts:Date.now()}); save(); render();
+    const n = document.getElementById('chatIn'); if (n) n.focus();
+  },
+  addCg: () => { state.caregivers.push({id:uid(), name:'Novo responsável', color:'#16a34a'}); save(); render(); },
+  delCg: t => {
+    const id = t.dataset.id;
+    if (id === state.scheduleOwner){ alert('Escolha outra pessoa com escala antes de remover.'); return; }
+    if (!confirm('Remover este responsável? Os compromissos dele(a) voltam para "automático".')) return;
+    state.caregivers = state.caregivers.filter(c => c.id !== id);
+    state.events.forEach(e => { if (e.responsibleId === id) e.responsibleId = null; Object.keys(e.overrides||{}).forEach(k => { if (e.overrides[k] === id) delete e.overrides[k]; }); });
+    if (state.currentUser === id) state.currentUser = state.caregivers[0].id;
+    save(); render();
+  },
+  addDep: () => { state.dependents.push({id:uid(), name:'Novo', type:'crianca', emoji:'🙂'}); save(); render(); },
+  delDep: t => {
+    if (!confirm('Remover? Os compromissos continuam, só sem essa pessoa/pet vinculada.')) return;
+    state.dependents = state.dependents.filter(d => d.id !== t.dataset.id);
+    state.events.forEach(e => e.dependentIds = e.dependentIds.filter(x => x !== t.dataset.id));
+    ui.filter.delete(t.dataset.id); save(); render();
+  },
+  addCat: () => { state.categories.push({id:uid(), name:'Nova categoria', emoji:'📌'}); save(); render(); },
+  delCat: t => {
+    state.categories = state.categories.filter(k => k.id !== t.dataset.id);
+    state.events.forEach(e => { if (e.categoryId === t.dataset.id) e.categoryId = null; }); save(); render();
+  },
+  export: () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cuidar-juntos-backup-'+todayS()+'.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  },
+  import: () => document.getElementById('importFile').click(),
+  resetDemo: () => { if (confirm('Substituir tudo pelos dados de exemplo?')){ state = seed(); save(); render(); } },
+  clearAll: () => {
+    if (!confirm('Apagar todos os compromissos, escala e mensagens? (Cadastros são mantidos)')) return;
+    state.events = []; state.shifts = {}; state.chat = []; save(); render();
+  }
+};
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const a = acts[t.dataset.act]; if (a) a(t, ev);
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.name === 'recur'){ const b = document.getElementById('weeklyBox'); if (b) b.style.display = t.value === 'weekly' ? 'block' : 'none'; return; }
+  if (t.id === 'importFile' && t.files[0]){
+    const r = new FileReader();
+    r.onload = () => { try { const d = JSON.parse(r.result); if (!d.events || !d.caregivers) throw 0; state = d; save(); render(); alert('Backup importado!'); } catch(e){ alert('Arquivo inválido.'); } };
+    r.readAsText(t.files[0]); t.value = ''; return;
+  }
+  const ch = t.dataset.ch; if (!ch) return;
+  const id = t.dataset.id, v = t.value;
+  const find = (arr) => arr.find(x => x.id === id);
+  if (ch === 'cgColor') find(state.caregivers).color = v;
+  if (ch === 'cgName') find(state.caregivers).name = v.trim() || 'Sem nome';
+  if (ch === 'owner') state.scheduleOwner = v;
+  if (ch === 'depEmoji') find(state.dependents).emoji = v.trim() || '🙂';
+  if (ch === 'depName') find(state.dependents).name = v.trim() || 'Sem nome';
+  if (ch === 'depType') find(state.dependents).type = v;
+  if (ch === 'catEmoji') find(state.categories).emoji = v.trim() || '📌';
+  if (ch === 'catName') find(state.categories).name = v.trim() || 'Sem nome';
+  if (ch === 'minTrip') state.minTrip = Math.max(1, Math.min(15, Number(v) || 1));
+  save(); render();
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  if (ev.target.id === 'chatIn'){ ev.preventDefault(); acts.sendChat(); }
+  if (ev.target.id === 'cmIn'){ ev.preventDefault(); const b = document.querySelector('[data-act="addCm"]'); if (b) acts.addCm(b); }
+});
+
+/* ============ Render ============ */
+function render(){
+  const me = cg(state.currentUser) || state.caregivers[0];
+  state.currentUser = me.id;
+  document.getElementById('who').innerHTML = `${avatar(me.id)}<span>Usando como <b>${esc(me.name)}</b> ▾</span>`;
+  const main = document.getElementById('main');
+  main.innerHTML = ui.view === 'cal' ? viewCal() : ui.view === 'week' ? viewWeek() : ui.view === 'chat' ? viewChat() : viewSettings();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === ui.view));
+  if (ui.view === 'chat') window.scrollTo(0, document.body.scrollHeight);
+}
+render();
+</script>
+</body>
+</html>
