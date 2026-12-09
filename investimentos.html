@@ -469,6 +469,7 @@
       <div id="gastos-status-income">Entradas: R$ 0,00</div>
       <div id="gastos-status-expense">Saídas: R$ 0,00</div>
       <div id="gastos-status-paid" style="font-size:12.5px;opacity:.95;">Já pago: R$ 0,00 · A pagar: R$ 0,00</div>
+      <div style="font-size:12.5px;"><span id="gastos-status-account">Saldo hoje no controle: R$ 0,00</span><button type="button" class="hero-link-btn" id="gastos-reconcile-btn" title="Informe o saldo real do banco e o controle se ajusta">conferir com a conta</button></div>
       <div style="margin-top:6px;"><span id="gastos-status-opening">Saldo de abertura: R$ 0,00</span><button type="button" class="hero-link-btn" id="gastos-opening-adjust" title="Corrigir o valor que sobrou dos meses anteriores">ajustar</button></div>
       <div id="gastos-status-closing" style="font-weight:600;">Resultado do mês: R$ 0,00</div>
       <div id="gastos-status-note" style="margin-top:6px;font-size:12px;opacity:.9;max-width:320px;"></div>
@@ -848,7 +849,8 @@ function emptyGastos(){
     firstMonth: GASTOS_DEFAULT_FIRST_MONTH,
     openingAdjustments: {},
     paid: {},
-    paidSince: currentMonthKey()
+    paidSince: currentMonthKey(),
+    balanceAdjustments: []
   };
 }
 function ensureGastosShape(s){
@@ -864,6 +866,9 @@ function ensureGastosShape(s){
   if (!s.gastos.paid || typeof s.gastos.paid !== 'object' || Array.isArray(s.gastos.paid)) s.gastos.paid = {};
   /* só cobra pagamento de meses a partir daqui (evita acusar como "não pagas" as contas de antes deste recurso existir) */
   if (!/^\d{4}-\d{2}$/.test(String(s.gastos.paidSince || ''))) s.gastos.paidSince = currentMonthKey();
+  /* ajustes de conferência com a conta bancária: [{ date:'AAAA-MM-DD', amount:±valor, real:saldo informado }] */
+  if (!Array.isArray(s.gastos.balanceAdjustments)) s.gastos.balanceAdjustments = [];
+  s.gastos.balanceAdjustments = s.gastos.balanceAdjustments.filter(a => a && /^\d{4}-\d{2}-\d{2}$/.test(String(a.date)) && isFinite(Number(a.amount)));
   return s;
 }
 function loadState(){
@@ -902,6 +907,8 @@ function validateImportedData(parsed){
     if (adj !== undefined && (typeof adj !== 'object' || adj === null || Array.isArray(adj))) return false;
     const pd = parsed.gastos.paid;
     if (pd !== undefined && (typeof pd !== 'object' || pd === null || Array.isArray(pd))) return false;
+    const ba = parsed.gastos.balanceAdjustments;
+    if (ba !== undefined && !Array.isArray(ba)) return false;
     const ps = parsed.gastos.paidSince;
     if (ps !== undefined && !/^\d{4}-\d{2}$/.test(String(ps))) return false;
     const fm = parsed.gastos.firstMonth;
@@ -1577,7 +1584,12 @@ function isActiveInMonth(entry, monthKey){
 function computeMonthTotals(monthKey){
   const incomeTotal = state.gastos.incomes.filter(e => isActiveInMonth(e, monthKey)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const expenseTotal = state.gastos.expenses.filter(e => isActiveInMonth(e, monthKey)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  return { incomeTotal, expenseTotal, saldo: incomeTotal - expenseTotal };
+  const adjTotal = adjustmentsInMonth(monthKey).reduce((t, a) => t + Number(a.amount), 0);
+  /* saldo = resultado do mês + ajustes de conferência com a conta; net = só entradas − saídas */
+  return { incomeTotal, expenseTotal, adjTotal, net: incomeTotal - expenseTotal, saldo: incomeTotal - expenseTotal + adjTotal };
+}
+function adjustmentsInMonth(monthKey){
+  return (state.gastos.balanceAdjustments || []).filter(a => String(a.date).slice(0, 7) === monthKey);
 }
 
 /* Primeiro mês do controle (de onde a sobra começa a ser acumulada). */
@@ -1980,7 +1992,7 @@ document.getElementById('gastos-month-today').addEventListener('click', () => se
 ============================================================ */
 function renderGastosStatus(){
   const monthKey = gastosMonthKey;
-  const { incomeTotal, expenseTotal, saldo } = computeMonthTotals(monthKey);
+  const { incomeTotal, expenseTotal, saldo, adjTotal } = computeMonthTotals(monthKey);
   const opening = openingInfo(monthKey);
   const closing = opening.value + saldo;
   const status = statusForSaldo(closing); /* diagnóstico sobre o saldo consolidado */
@@ -1998,11 +2010,20 @@ function renderGastosStatus(){
   const paidTotal = activeExp.filter(e => isPaid(monthKey, e.id)).reduce((t, e) => t + (Number(e.amount) || 0), 0);
   document.getElementById('gastos-status-paid').textContent = 'Já pago: ' + fmtBRL(paidTotal) + ' · A pagar: ' + fmtBRL(expenseTotal - paidTotal);
   document.getElementById('gastos-status-opening').textContent = 'Saldo de abertura: ' + fmtBRL(opening.value) + (opening.manual ? ' (ajustado)' : '');
-  document.getElementById('gastos-status-closing').textContent = 'Resultado do mês (entradas − saídas): ' + (saldo >= 0 ? '' : '-') + fmtBRL(Math.abs(saldo));
+  const net = incomeTotal - expenseTotal;
+  document.getElementById('gastos-status-closing').textContent = 'Resultado do mês (entradas − saídas): ' + (net >= 0 ? '' : '-') + fmtBRL(Math.abs(net))
+    + (adjTotal ? ' · ajustes de conferência: ' + (adjTotal > 0 ? '+' : '-') + fmtBRL(Math.abs(adjTotal)) : '');
+  /* saldo real de hoje (só o que foi pago/recebido até agora) e último ajuste */
+  const curKey = currentMonthKey();
+  const todayBal = computeDailyFlow(curKey).balances[todayMidnight().getDate() - 1];
+  const adjList = (state.gastos.balanceAdjustments || []).slice().sort((x, y) => String(x.date).localeCompare(String(y.date)));
+  const lastAdj = adjList[adjList.length - 1];
+  document.getElementById('gastos-status-account').textContent = 'Saldo hoje no controle: ' + fmtBRL(todayBal)
+    + (lastAdj ? ' · último ajuste ' + (lastAdj.amount >= 0 ? '+' : '-') + fmtBRL(Math.abs(Number(lastAdj.amount))) + ' em ' + String(lastAdj.date).slice(8) + '/' + String(lastAdj.date).slice(5, 7) : '');
   /* observações úteis */
   const notes = [];
   if (saldo < 0 && closing >= 0) notes.push('Este mês gasta mais do que entra, mas a sobra anterior cobre a diferença.');
-  const flow = computeDailyFlow(monthKey);
+  const flow = computeDailyFlow(monthKey, true);
   const minBal = flow.balances.length ? Math.min.apply(null, flow.balances) : 0;
   if (closing >= 0 && minBal < 0){
     const idx = flow.balances.indexOf(minBal);
@@ -2031,6 +2052,31 @@ function adjustOpeningBalance(){
   renderGastos();
 }
 document.getElementById('gastos-opening-adjust').addEventListener('click', adjustOpeningBalance);
+
+/* Conferir com a conta: a pessoa informa o saldo real do banco hoje; o controle lança
+   um ajuste (diferença) datado de hoje para ficar idêntico. Um ajuste por dia (refazer substitui). */
+function reconcileAccount(){
+  const today = todayISO();
+  const curKey = currentMonthKey();
+  const all = state.gastos.balanceAdjustments || [];
+  state.gastos.balanceAdjustments = all.filter(a => a.date !== today);
+  const control = computeDailyFlow(curKey).balances[todayMidnight().getDate() - 1];
+  const existing = all.find(a => a.date === today);
+  const msg = 'Saldo de hoje no controle (sem ajuste de hoje): ' + fmtBRL(control) + '\n\n'
+    + 'Digite o saldo REAL que aparece na sua conta (ex.: 8.250,40).'
+    + (existing ? '\nDeixe em branco para remover o ajuste de hoje.' : '');
+  const raw = prompt(msg, existing ? fmtBRLPlain(existing.real) : '');
+  if (raw === null){ state.gastos.balanceAdjustments = all; return; }
+  if (raw.trim() === ''){ saveState(); renderGastos(); return; }
+  const real = parseCurrencyInput(raw);
+  if (isNaN(real)){ state.gastos.balanceAdjustments = all; alert('Valor inválido. Use o formato 8.250,40.'); return; }
+  const diff = Math.round((real - control) * 100) / 100;
+  if (Math.abs(diff) >= 0.005) state.gastos.balanceAdjustments.push({ date: today, amount: diff, real });
+  saveState();
+  if (gastosMonthKey !== curKey) setGastosMonth(curKey); else renderGastos();
+  alert(Math.abs(diff) < 0.005 ? 'O controle já estava igual à sua conta.' : 'Ajuste de ' + (diff > 0 ? '+' : '-') + fmtBRL(Math.abs(diff)) + ' lançado em hoje. O saldo do controle agora é ' + fmtBRL(real) + '.');
+}
+document.getElementById('gastos-reconcile-btn').addEventListener('click', reconcileAccount);
 
 /* ============================================================
    CONSULTOR DE GASTOS — gráfico de projeção (a partir do mês em análise)
@@ -2078,29 +2124,55 @@ function entryDayInMonth(entry, monthKey){
   const d = parseInt(entry.day, 10);
   return Math.min(Math.max(isNaN(d) ? 1 : d, 1), total);
 }
-function computeDailyFlow(monthKey){
+/* Dia do mês em que a saída movimenta o caixa no gráfico (ou null se ainda não saiu).
+   - com check: vale o que vier primeiro, o vencimento ou o dia do check (adiantou → dia do check;
+     pagou atrasada → dia do vencimento);
+   - sem check: só entra se for mês anterior ao início do controle de pagamentos (histórico) ou mês futuro (projeção);
+   - planned = true ignora os checks e usa sempre o vencimento (previsão). */
+function expenseCashDay(e, monthKey, planned){
+  const due = entryDayInMonth(e, monthKey);
+  if (planned) return due;
+  const when = isPaid(monthKey, e.id) ? state.gastos.paid[monthKey][e.id] : null;
+  if (when){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(when)) return due;
+    const mk = when.slice(0, 7);
+    const d = mk < monthKey ? 1 : mk > monthKey ? due : parseInt(when.slice(8), 10);
+    return Math.min(due, Math.max(d, 1));
+  }
+  if (monthKey < state.gastos.paidSince) return due;
+  if (monthKey > currentMonthKey()) return due;
+  return null;
+}
+function computeDailyFlow(monthKey, planned){
   const totalDays = daysInMonth(monthKey);
   const opening = openingInfo(monthKey).value;
   const incomesActive = state.gastos.incomes.filter(e => isActiveInMonth(e, monthKey));
   const expensesActive = state.gastos.expenses.filter(e => isActiveInMonth(e, monthKey));
-  let cumIncome = 0, cumExpense = 0;
+  const adjs = adjustmentsInMonth(monthKey);
+  let cumIncome = 0, cumExpense = 0, cumAdj = 0;
   const days = [], balances = [], cumExpenses = [];
+  const cashDay = new Map(expensesActive.map(e => [e.id, expenseCashDay(e, monthKey, planned)]));
   for (let d = 1; d <= totalDays; d++){
     const incomeToday = incomesActive.filter(e => entryDayInMonth(e, monthKey) === d).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const expenseToday = expensesActive.filter(e => entryDayInMonth(e, monthKey) === d).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const expenseToday = expensesActive.filter(e => cashDay.get(e.id) === d).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const adjToday = adjs.filter(a => parseInt(String(a.date).slice(8), 10) === d).reduce((s, a) => s + Number(a.amount), 0);
     cumIncome += incomeToday;
     cumExpense += expenseToday;
+    cumAdj += adjToday;
     days.push(d);
-    balances.push(opening + cumIncome - cumExpense);
+    balances.push(opening + cumIncome - cumExpense + cumAdj);
     cumExpenses.push(cumExpense);
   }
-  return { days, balances, cumExpenses, opening };
+  const pending = expensesActive.filter(e => cashDay.get(e.id) === null);
+  return { days, balances, cumExpenses, opening, pendingCount: pending.length, pendingTotal: pending.reduce((s, e) => s + (Number(e.amount) || 0), 0) };
 }
 /* Gastos considerados na linha preta até o dia informado (inclusive). */
 function expensesUntilDay(monthKey, day){
   return state.gastos.expenses
-    .filter(e => isActiveInMonth(e, monthKey) && entryDayInMonth(e, monthKey) <= day)
-    .map(e => ({ day: entryDayInMonth(e, monthKey), name: e.name, category: e.category, amount: Number(e.amount) || 0, noDay: !e.day }))
+    .filter(e => isActiveInMonth(e, monthKey))
+    .map(e => ({ e, cash: expenseCashDay(e, monthKey, false) }))
+    .filter(x => x.cash !== null && x.cash <= day)
+    .map(({ e, cash }) => ({ day: cash, name: e.name, category: e.category, amount: Number(e.amount) || 0, noDay: !e.day, early: cash < entryDayInMonth(e, monthKey) }))
     .sort((a, b) => a.day - b.day || a.name.localeCompare(b.name, 'pt-BR'));
 }
 
@@ -2128,11 +2200,14 @@ function hitTestExpenseLine(evt, chart){
 function renderDailyFlowChart(){
   const monthKey = gastosMonthKey;
   const canvas = document.getElementById('daily-flow-chart');
-  const { days, balances, cumExpenses, opening } = computeDailyFlow(monthKey);
+  const { days, balances, cumExpenses, opening, pendingCount, pendingTotal } = computeDailyFlow(monthKey);
   document.getElementById('daily-flow-title').textContent = 'Fluxo diário — ' + monthKeyLabel(monthKey);
-  document.getElementById('daily-flow-sub').textContent =
-    'Barras: saldo acumulado (saldo de abertura de ' + fmtBRL(opening) + ' + entradas − saídas até o dia). '
-    + 'Linha preta: gastos acumulados — clique nela para ver a lista de gastos até aquele dia.';
+  let sub = 'Barras: saldo acumulado (abertura de ' + fmtBRL(opening) + ' + entradas − saídas pagas até o dia'
+    + (adjustmentsInMonth(monthKey).length ? ' ± ajustes de conferência' : '') + '). '
+    + 'Linha preta: gastos já pagos (conforme os checks) — clique nela para ver a lista até aquele dia.';
+  if (monthKey > currentMonthKey()) sub += ' Mês futuro: projeção com todas as contas no vencimento.';
+  else if (pendingCount > 0) sub += ' Ainda sem check: ' + pendingCount + (pendingCount === 1 ? ' conta' : ' contas') + ' (' + fmtBRL(pendingTotal) + '), não descontadas.';
+  document.getElementById('daily-flow-sub').textContent = sub;
   if (typeof Chart === 'undefined') return;
   const ctx = canvas.getContext('2d');
   const barColors = balances.map(b => statusColor(statusForSaldo(b)));
@@ -2193,7 +2268,7 @@ function openExpensesModal(monthKey, day){
   const total = items.reduce((s, it) => s + it.amount, 0);
   document.getElementById('expenses-modal-title').textContent = 'Gastos considerados até ' + fmtDate(day);
   document.getElementById('expenses-modal-sub').textContent =
-    items.length + (items.length === 1 ? ' gasto' : ' gastos') + ' em ' + monthKeyLabel(monthKey) + ' — é o que compõe a linha preta nesse dia.';
+    items.length + (items.length === 1 ? ' gasto' : ' gastos') + ' pagos em ' + monthKeyLabel(monthKey) + ' — é o que compõe a linha preta nesse dia (contas pagas antes do vencimento entram na data do check).';
   const body = document.getElementById('expenses-modal-body');
   if (items.length === 0){
     body.innerHTML = '<tr><td colspan="3" style="color:var(--text-faint); text-align:center; padding:20px;">Nenhum gasto até este dia.</td></tr>';
