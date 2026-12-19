@@ -647,6 +647,24 @@
 
   </div><!-- /view-gastos -->
 
+  <!-- POP-UP: escolher o alcance da remoção de um lançamento recorrente -->
+  <div class="modal-backdrop" id="delete-scope-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="delete-scope-title">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head">
+        <div>
+          <h3 id="delete-scope-title">Remover lançamento</h3>
+          <p class="modal-sub" id="delete-scope-sub"></p>
+        </div>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="btn primary" id="delete-scope-one">Somente neste mês</button>
+        <button type="button" class="btn" id="delete-scope-onward">Neste mês e nos seguintes</button>
+        <button type="button" class="btn" id="delete-scope-cancel">Cancelar</button>
+        <p class="small-note" style="margin:2px 0 0;">Os meses anteriores nunca são alterados.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- POP-UP: gastos acumulados até o dia clicado -->
   <div class="modal-backdrop" id="expenses-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="expenses-modal-title">
     <div class="modal-card">
@@ -1576,6 +1594,7 @@ function monthKeyLabel(key){
   return MONTH_NAMES[parseInt(m, 10) - 1] + '/' + y;
 }
 function isActiveInMonth(entry, monthKey){
+  if (Array.isArray(entry.skipMonths) && entry.skipMonths.indexOf(monthKey) !== -1) return false; /* removido só neste mês */
   if (entry.startDate && monthKey < entry.startDate) return false;
   if (entry.recurring) return true;
   if (!entry.endDate) return true;
@@ -1791,13 +1810,77 @@ function editGastosEntry(prefix, id){
   document.getElementById(prefix + '-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function deleteGastosEntry(prefix, id){
+function purgeEntryFromList(prefix, id){
+  const list = prefix === 'income' ? state.gastos.incomes : state.gastos.expenses;
+  const idx = list.findIndex(e => e.id === id);
+  if (idx >= 0) list.splice(idx, 1);
+  Object.keys(state.gastos.paid || {}).forEach(k => { if (state.gastos.paid[k]) delete state.gastos.paid[k][id]; });
+}
+/* Remove só o mês indicado: os demais meses (antes e depois) continuam como estavam. */
+function removeEntryOnlyMonth(entry, monthKey){
+  if (!Array.isArray(entry.skipMonths)) entry.skipMonths = [];
+  if (entry.skipMonths.indexOf(monthKey) === -1) entry.skipMonths.push(monthKey);
+  entry.skipMonths.sort();
+  if (state.gastos.paid && state.gastos.paid[monthKey]) delete state.gastos.paid[monthKey][entry.id];
+}
+/* Remove deste mês em diante: os meses anteriores são preservados (o lançamento passa a terminar no mês anterior). */
+function removeEntryFromMonthOn(prefix, entry, monthKey){
+  const prev = monthKeyAdd(monthKey, -1);
+  const hadBefore = (!entry.startDate || entry.startDate <= prev) && prev >= getFirstMonth();
+  if (!hadBefore){ purgeEntryFromList(prefix, entry.id); return; }
+  entry.recurring = false;
+  entry.endDate = prev;
+  if (Array.isArray(entry.skipMonths)) entry.skipMonths = entry.skipMonths.filter(k => k < monthKey);
+  Object.keys(state.gastos.paid || {}).forEach(k => { if (k >= monthKey && state.gastos.paid[k]) delete state.gastos.paid[k][entry.id]; });
+}
+/* Pergunta (pop-up com 3 botões) e devolve 'one' | 'onward' | null. */
+function askDeleteScope(entry, monthKey){
+  return new Promise(resolve => {
+    const modal = document.getElementById('delete-scope-modal');
+    document.getElementById('delete-scope-title').textContent = 'Remover "' + entry.name + '"';
+    document.getElementById('delete-scope-sub').textContent = 'Este lançamento se repete em outros meses. O que você quer remover? (mês em análise: ' + monthKeyLabel(monthKey) + ')';
+    document.getElementById('delete-scope-one').textContent = 'Somente em ' + monthKeyLabel(monthKey);
+    document.getElementById('delete-scope-onward').textContent = 'Em ' + monthKeyLabel(monthKey) + ' e nos meses seguintes';
+    modal.style.display = 'flex';
+    const finish = (v) => {
+      modal.style.display = 'none';
+      modal.removeEventListener('click', onClick);
+      document.removeEventListener('keydown', onKey);
+      resolve(v);
+    };
+    const onClick = (e) => {
+      if (e.target.id === 'delete-scope-one') finish('one');
+      else if (e.target.id === 'delete-scope-onward') finish('onward');
+      else if (e.target.id === 'delete-scope-cancel' || e.target === modal) finish(null);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') finish(null); };
+    modal.addEventListener('click', onClick);
+    document.addEventListener('keydown', onKey);
+    document.getElementById('delete-scope-cancel').focus();
+  });
+}
+async function deleteGastosEntry(prefix, id){
   const list = prefix === 'income' ? state.gastos.incomes : state.gastos.expenses;
   const entry = list.find(e => e.id === id);
-  if (!entry || !confirm('Remover "' + entry.name + '"? Ele será removido de todos os meses.')) return;
-  const idx = list.indexOf(entry);
-  list.splice(idx, 1);
-  Object.keys(state.gastos.paid || {}).forEach(k => { if (state.gastos.paid[k]) delete state.gastos.paid[k][id]; });
+  if (!entry) return;
+  const monthKey = gastosMonthKey;
+  const prev = monthKeyAdd(monthKey, -1);
+  const hasPrev = prev >= getFirstMonth() && isActiveInMonth(entry, prev);
+  const hasNext = isActiveInMonth(entry, monthKeyAdd(monthKey, 1));
+  if (!hasPrev && !hasNext){
+    /* lançamento de um único mês: remove inteiro */
+    if (!confirm('Remover "' + entry.name + '"?')) return;
+    purgeEntryFromList(prefix, id);
+  } else if (!hasNext){
+    /* último mês do lançamento: "só este mês" e "daqui em diante" dão no mesmo */
+    if (!confirm('Remover "' + entry.name + '" de ' + monthKeyLabel(monthKey) + '? Os meses anteriores continuam como estão.')) return;
+    removeEntryFromMonthOn(prefix, entry, monthKey);
+  } else {
+    const choice = await askDeleteScope(entry, monthKey);
+    if (!choice) return;
+    if (choice === 'one') removeEntryOnlyMonth(entry, monthKey);
+    else removeEntryFromMonthOn(prefix, entry, monthKey);
+  }
   saveState();
   renderGastos();
 }
